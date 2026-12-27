@@ -159,10 +159,18 @@ class OpenLinuxSsh:
                 result["1"].append(site)
         return _cleanup_result(result)
 
-    def wait(self, max_wait: int) -> dict[str, list[str]]:
-        """Wait for requested Linux nodes until they boot."""
+    def wait(self, max_wait: int, soft_wait: int | None = None) -> dict[str, list[str]]:
+        """Wait for requested Linux nodes until they boot.
+
+        ``max_wait`` is the hard timeout: nodes that have not booted after
+        that many seconds are reported as failed. When ``soft_wait`` is
+        given, waiting also stops once no additional node has booted for
+        that many seconds, even if the hard timeout has not been reached.
+        """
         result = {"0": [], "1": []}
         start_time = time.time()
+        last_progress_time = start_time
+        booted = 0
         groups = self.groups.copy()
         while start_time + max_wait > time.time() and not _check_all_nodes_processed(groups):
             for site, hosts in groups.copy().items():
@@ -170,6 +178,11 @@ class OpenLinuxSsh:
                 groups[site] = result_cmd["1"]
                 groups = _cleanup_result(groups)
                 result = _extend_result(result, result_cmd)
+            if len(result["0"]) > booted:
+                booted = len(result["0"])
+                last_progress_time = time.time()
+            elif soft_wait is not None and time.time() - last_progress_time >= soft_wait:
+                break
         return _cleanup_result(result)
 
     def _connect_kwargs(self, timeout: int = 10) -> dict[str, Any]:

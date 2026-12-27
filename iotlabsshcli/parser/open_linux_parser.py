@@ -86,6 +86,13 @@ def parse_options() -> argparse.ArgumentParser:
         default=120,
         help="Maximum waiting delay for nodes boot (in seconds)",
     )
+    boot_parser.add_argument(
+        "--soft-wait",
+        type=int,
+        default=None,
+        help="Stop waiting when no additional node has booted for this "
+        "many seconds, even if --max-wait has not been reached",
+    )
     # nodes list or exclude list
     common.add_nodes_selection_list(boot_parser)
 
@@ -168,7 +175,11 @@ def open_linux_parse_and_run(opts: argparse.Namespace) -> dict[str, Any]:
         res = iotlabsshcli.open_linux.flash(config_ssh, nodes, opts.firmware, verbose=opts.verbose)
     elif command == "wait-for-boot":
         res = iotlabsshcli.open_linux.wait_for_boot(
-            config_ssh, nodes, max_wait=opts.max_wait, verbose=opts.verbose
+            config_ssh,
+            nodes,
+            max_wait=opts.max_wait,
+            soft_wait=opts.soft_wait,
+            verbose=opts.verbose,
         )
     elif command == "run-script":
         res = iotlabsshcli.open_linux.run_script(
