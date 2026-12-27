@@ -1,6 +1,11 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- run-cmd: include the command output of each node in the result
+
 1.2.3
 -----
 

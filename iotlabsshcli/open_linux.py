@@ -118,7 +118,7 @@ def run_cmd(
     # Configure ssh.
     groups = _nodes_grouped(nodes)
     ssh = OpenLinuxSsh(config_ssh, groups, verbose=verbose)
-    return {"run-cmd": ssh.run(cmd, with_proxy=not run_on_frontend)}
+    return {"run-cmd": ssh.run(cmd, with_proxy=not run_on_frontend, capture_output=True)}
 
 
 def copy_file(

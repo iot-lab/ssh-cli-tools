@@ -136,17 +136,33 @@ class OpenLinuxSsh:
         self.groups = groups
         self.verbose = verbose
 
-    def run(self, command: str, with_proxy: bool = True, **kwargs: Any) -> dict[str, list[str]]:
-        """Run ssh command on nodes, optionally through a proxy."""
+    def run(
+        self,
+        command: str,
+        with_proxy: bool = True,
+        capture_output: bool = False,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Run ssh command on nodes, optionally through a proxy.
+
+        With capture_output, the result also carries an "output" mapping
+        of each host that ran the command to its standard output, so
+        callers do not need verbose mode to see what a command printed.
+        """
         result = {"0": [], "1": []}
+        output: dict[str, str] = {}
         for site, hosts in self.groups.items():
             proxy_host = site if with_proxy else None
             run_hosts = hosts if with_proxy else [site]
-            result_cmd = asyncio.run(
+            result_cmd, output_cmd = asyncio.run(
                 self._run_command(command, run_hosts, proxy_host=proxy_host, **kwargs)
             )
             result = _extend_result(result, result_cmd)
-        return _cleanup_result(result)
+            output.update(output_cmd)
+        cleaned: dict[str, Any] = _cleanup_result(result)
+        if capture_output:
+            cleaned["output"] = output
+        return cleaned
 
     def scp(self, src: str, dst: str) -> dict[str, list[str]]:
         """Copy file to SSH frontend via SFTP."""
@@ -166,7 +182,7 @@ class OpenLinuxSsh:
         groups = self.groups.copy()
         while start_time + max_wait > time.time() and not _check_all_nodes_processed(groups):
             for site, hosts in groups.copy().items():
-                result_cmd = asyncio.run(self._run_command("uptime", hosts, proxy_host=site))
+                result_cmd, _ = asyncio.run(self._run_command("uptime", hosts, proxy_host=site))
                 groups[site] = result_cmd["1"]
                 groups = _cleanup_result(groups)
                 result = _extend_result(result, result_cmd)
@@ -185,22 +201,27 @@ class OpenLinuxSsh:
         proxy_host: str | None = None,
         timeout: int = 10,
         **kwargs: Any,
-    ) -> dict[str, list[str]]:
+    ) -> tuple[dict[str, list[str]], dict[str, str]]:
         tasks = [
             self._run_on_host(host, command, proxy_host=proxy_host, timeout=timeout, **kwargs)
             for host in hosts
         ]
         outcomes = await asyncio.gather(*tasks, return_exceptions=True)
         result = {"0": [], "1": []}
+        output: dict[str, str] = {}
         for host, outcome in zip(hosts, outcomes):
-            if isinstance(outcome, BaseException) or outcome[0] != 0:
+            if isinstance(outcome, BaseException):
+                result["1"].append(host)
+                continue
+            output[host] = outcome[1]
+            if outcome[0] != 0:
                 result["1"].append(host)
             else:
                 if self.verbose and outcome[1]:
                     for line in outcome[1].splitlines():
                         print(line)
                 result["0"].append(host)
-        return result
+        return result, output
 
     async def _run_on_host(
         self,
