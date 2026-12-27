@@ -95,7 +95,11 @@ def reset(config_ssh: dict[str, Any], nodes: list[str], verbose: bool = False) -
 
 
 def wait_for_boot(
-    config_ssh: dict[str, Any], nodes: list[str], max_wait: int = 120, verbose: bool = False
+    config_ssh: dict[str, Any],
+    nodes: list[str],
+    max_wait: int = 120,
+    soft_wait: int | None = None,
+    verbose: bool = False,
 ) -> dict[str, Any]:
     """Wait for the open Linux nodes boot"""
 
@@ -103,7 +107,7 @@ def wait_for_boot(
     groups = _nodes_grouped(nodes)
     ssh = OpenLinuxSsh(config_ssh, groups, verbose=verbose)
     # Wait for boot
-    return {"wait-for-boot": ssh.wait(max_wait)}
+    return {"wait-for-boot": ssh.wait(max_wait, soft_wait=soft_wait)}
 
 
 def run_cmd(
