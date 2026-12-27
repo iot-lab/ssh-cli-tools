@@ -78,7 +78,7 @@ _iotlab_ssh() {
             ;;
         wait-for-boot)
             case "$prev" in
-                -u|--user|-p|--password|--max-wait)
+                -u|--user|-p|--password|--max-wait|--soft-wait)
                     # Nothing to complete
                     ;;
                 -e|--exclude)
@@ -88,7 +88,7 @@ _iotlab_ssh() {
                     _iotlab_resources_list
                     ;;
                 *)
-                    COMPREPLY=($(compgen -W '-h --help -u --user -p --password -v --version --max-wait -e --exclude -l --list' -- "$cur" ))
+                    COMPREPLY=($(compgen -W '-h --help -u --user -p --password -v --version --max-wait --soft-wait -e --exclude -l --list' -- "$cur" ))
             esac
             ;;
         run-script|run-cmd)
