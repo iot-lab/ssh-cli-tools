@@ -230,3 +230,46 @@ def test_wait_all_boot() -> None:
         result = node_ssh.wait(120)
 
     assert result == {"0": sorted(_ROOT_NODES)}
+
+
+def test_wait_soft_timeout() -> None:
+    """Waiting stops when no node boots within the soft timeout."""
+    config_ssh = {"user": "username", "exp_id": 123}
+    groups = _nodes_grouped(_ROOT_NODES)
+    node_ssh = OpenLinuxSsh(config_ssh, groups, verbose=True)
+
+    conn = _make_conn(exit_status=1)
+
+    with patch(
+        "iotlabsshcli.sshlib.open_linux_ssh.asyncssh.connect",
+        return_value=conn,
+    ):
+        result = node_ssh.wait(120, soft_wait=0)
+
+    assert result == {"1": sorted(_ROOT_NODES)}
+
+
+def test_wait_soft_timeout_keeps_waiting_while_nodes_boot() -> None:
+    """A node booting counts as progress, so the soft timeout restarts."""
+    config_ssh = {"user": "username", "exp_id": 123}
+    groups = _nodes_grouped(_ROOT_NODES)
+    node_ssh = OpenLinuxSsh(config_ssh, groups, verbose=True)
+
+    conn_ok = _make_conn(exit_status=0)
+    conn_fail = _make_conn(exit_status=1)
+    calls = {"count": 0}
+
+    def connect_side_effect(host: str, **_: Any) -> MagicMock:
+        # Every node fails the first round, then they all boot.
+        calls["count"] += 1
+        if calls["count"] <= len(_ROOT_NODES) + len(groups):
+            return conn_fail
+        return conn_ok
+
+    with patch(
+        "iotlabsshcli.sshlib.open_linux_ssh.asyncssh.connect",
+        side_effect=connect_side_effect,
+    ):
+        result = node_ssh.wait(120, soft_wait=60)
+
+    assert result == {"0": sorted(_ROOT_NODES)}
