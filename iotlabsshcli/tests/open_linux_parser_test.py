@@ -142,10 +142,10 @@ class TestMainNodeParser(MainMock):
             list_nodes.assert_called_with(self.api, 123, None, None)
             wait_for_boot.assert_called_with(
                 {"user": "username", "exp_id": 123},
-            self._root_nodes,
-            max_wait=120,
-            soft_wait=None,
-            verbose=False,
+                self._root_nodes,
+                max_wait=120,
+                soft_wait=None,
+                verbose=False,
             )
 
     @patch("iotlabsshcli.open_linux.run_script")
