@@ -105,14 +105,33 @@ class TestMainNodeParser(MainMock):
         open_linux_parser.main(args)
         list_nodes.assert_called_with(self.api, 123, [self._nodes], None)
         wait_for_boot.assert_called_with(
-            {"user": "username", "exp_id": 123}, self._root_nodes, max_wait=120, verbose=False
+            {"user": "username", "exp_id": 123},
+            self._root_nodes,
+            max_wait=120,
+            soft_wait=None,
+            verbose=False,
         )
 
         args = ["wait-for-boot", "--max-wait", "10", "-l", "saclay,a8,1-5"]
         open_linux_parser.main(args)
         list_nodes.assert_called_with(self.api, 123, [self._nodes], None)
         wait_for_boot.assert_called_with(
-            {"user": "username", "exp_id": 123}, self._root_nodes, max_wait=10, verbose=False
+            {"user": "username", "exp_id": 123},
+            self._root_nodes,
+            max_wait=10,
+            soft_wait=None,
+            verbose=False,
+        )
+
+        args = ["wait-for-boot", "--soft-wait", "30", "-l", "saclay,a8,1-5"]
+        open_linux_parser.main(args)
+        list_nodes.assert_called_with(self.api, 123, [self._nodes], None)
+        wait_for_boot.assert_called_with(
+            {"user": "username", "exp_id": 123},
+            self._root_nodes,
+            max_wait=120,
+            soft_wait=30,
+            verbose=False,
         )
 
         exp_info_res = {"items": [{"network_address": node} for node in self._nodes]}
@@ -122,7 +141,11 @@ class TestMainNodeParser(MainMock):
             open_linux_parser.main(args)
             list_nodes.assert_called_with(self.api, 123, None, None)
             wait_for_boot.assert_called_with(
-                {"user": "username", "exp_id": 123}, self._root_nodes, max_wait=120, verbose=False
+                {"user": "username", "exp_id": 123},
+            self._root_nodes,
+            max_wait=120,
+            soft_wait=None,
+            verbose=False,
             )
 
     @patch("iotlabsshcli.open_linux.run_script")
