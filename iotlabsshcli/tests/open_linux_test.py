@@ -194,5 +194,5 @@ def test_open_linux_run_cmd(run: Any, run_on_frontend: bool) -> None:
     run.return_value = return_value
 
     ret = run_cmd(config_ssh, _ROOT_NODES, cmd, run_on_frontend=run_on_frontend)
-    run.assert_called_once_with(cmd, with_proxy=not run_on_frontend)
+    run.assert_called_once_with(cmd, with_proxy=not run_on_frontend, capture_output=True)
     assert ret == {"run-cmd": return_value}

@@ -83,6 +83,29 @@ def test_run(run_on_frontend: bool) -> None:
         assert ret == {"0": _SACLAY_NODES, "1": _GRENOBLE_NODES}
 
 
+def test_run_capture_output() -> None:
+    """Test that captured output is reported per host, success or not."""
+    config_ssh = {"user": "username", "exp_id": 123}
+    groups = _nodes_grouped(_ROOT_NODES)
+    node_ssh = OpenLinuxSsh(config_ssh, groups)
+
+    conn_ok = _make_conn(exit_status=0, stdout="saclay output\n")
+    conn_fail = _make_conn(exit_status=1, stdout="grenoble output\n")
+
+    def connect_side_effect(host: str, **_: Any) -> MagicMock:
+        return conn_ok if "saclay" in host else conn_fail
+
+    with patch(
+        "iotlabsshcli.sshlib.open_linux_ssh.asyncssh.connect",
+        side_effect=connect_side_effect,
+    ):
+        ret = node_ssh.run("test", capture_output=True)
+
+    expected_output = {node: "saclay output\n" for node in _SACLAY_NODES}
+    expected_output.update({node: "grenoble output\n" for node in _GRENOBLE_NODES})
+    assert ret == {"0": _SACLAY_NODES, "1": _GRENOBLE_NODES, "output": expected_output}
+
+
 def test_scp() -> None:
     """Test copying a file to SSH frontend nodes."""
     config_ssh = {"user": "username", "exp_id": 123}
